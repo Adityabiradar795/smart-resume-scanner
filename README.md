@@ -64,16 +64,19 @@ The goal was to build not just an ML model, but a **complete usable system** int
 ---
 
 ## 📂 Project Structure
+
+```bash
 smart-resume-scanner/
 │
 ├── app/
-│ ├── main.py # FastAPI routes & API logic
-│ ├── resume_parser.py # PDF text extraction
-│ ├── similarity.py # NLP similarity scoring
-│ └── skill_extractor.py # Skill matching logic
+│   ├── main.py              # FastAPI routes & API logic
+│   ├── resume_parser.py     # PDF text extraction
+│   ├── similarity.py        # NLP similarity scoring
+│   └── skill_extractor.py   # Skill matching logic
 │
 ├── frontend/
-│ └── index.html # User interface
+│   └── index.html           # User interface
 │
 ├── requirements.txt
 └── README.md
+```
