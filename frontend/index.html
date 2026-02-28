@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Smart Resume Scanner</title>
+
+    <!-- Tailwind CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-gray-100 flex justify-center items-center min-h-screen">
+
+<div class="bg-white shadow-xl rounded-xl p-8 w-[600px]">
+
+    <h1 class="text-2xl font-bold mb-4 text-center">
+        Smart Resume Scanner
+    </h1>
+
+    <input type="file" id="resumeFile"
+        class="mb-4 w-full border p-2 rounded">
+
+    <textarea id="jobDesc"
+        class="w-full border p-2 rounded mb-4"
+        rows="6"
+        placeholder="Paste job description here..."></textarea>
+
+    <button onclick="analyzeResume()"
+        class="bg-blue-500 text-white px-4 py-2 rounded w-full hover:bg-blue-600">
+        Analyze Resume
+    </button>
+
+    <div id="loading" class="hidden text-center mt-6">
+
+    <div class="flex justify-center">
+        <div class="animate-spin rounded-full h-12 w-12
+            border-t-4 border-blue-500 border-solid">
+        </div>
+    </div>
+
+    <p class="mt-3 font-semibold text-gray-600">
+        Analyzing Resume with AI...
+    </p>
+
+</div>
+
+   <div id="result" class="mt-6 text-center hidden opacity-0 transition-opacity duration-700">
+
+    <div class="flex justify-center mb-4">
+        <div class="relative w-32 h-32">
+
+            <svg class="transform -rotate-90 w-32 h-32">
+                <circle
+                id="progressCircle"
+                cx="64" cy="64" r="56"
+                stroke="#3b82f6"
+                stroke-width="10"
+                fill="transparent"
+                stroke-dasharray="351"
+                stroke-dashoffset="351"
+                stroke-linecap="round"
+                style="transition: stroke-dashoffset 1.5s ease-out;" />
+
+                <circle
+                    id="progressCircle"
+                    cx="64" cy="64" r="56"
+                    stroke="#3b82f6"
+                    stroke-width="10"
+                    fill="transparent"
+                    stroke-dasharray="351"
+                    stroke-dashoffset="351"
+                    stroke-linecap="round" />
+            </svg>
+
+            <div id="scoreText"
+                class="absolute inset-0 flex items-center justify-center text-xl font-bold">
+                0%
+            </div>
+
+        </div>
+    </div>
+    <p id="evaluationText"
+    class="text-lg font-semibold mb-3"></p>
+    <div id="skillsOutput"></div>
+    <div id="recommendations"
+     class="mt-5 p-4 bg-blue-50 rounded-lg text-left"></div>
+</div>
+
+</div>
+
+<script>
+async function analyzeResume() {
+
+    const fileInput = document.getElementById("resumeFile");
+    const jobDesc = document.getElementById("jobDesc").value;
+
+    const loading = document.getElementById("loading");
+    const result = document.getElementById("result");
+
+    // show loader
+    loading.classList.remove("hidden");
+    result.classList.add("hidden");
+    result.style.opacity = 0;
+
+    let formData = new FormData();
+    formData.append("file", fileInput.files[0]);
+    formData.append("job_description", jobDesc);
+
+    const response = await fetch("http://127.0.0.1:8000/analyze", {
+        method: "POST",
+        body: formData
+    });
+
+    const data = await response.json();
+
+    // 👇 Artificial delay for better UX
+    await new Promise(resolve => setTimeout(resolve, 2000));
+
+    loading.classList.add("hidden");
+
+    showResults(data);
+    
+}
+function showResults(data) {
+
+    const result = document.getElementById("result");
+
+    const score = data.match_score;
+    const circle = document.getElementById("progressCircle");
+    const text = document.getElementById("scoreText");
+    const evaluation = document.getElementById("evaluationText");
+
+    // ⭐ ADD THIS BLOCK HERE
+    const circumference = 351;
+
+    // start circle empty
+    circle.style.strokeDashoffset = circumference;
+
+    // animate fill
+    setTimeout(() => {
+        const offset = circumference - (score / 100) * circumference;
+        circle.style.strokeDashoffset = offset;
+    }, 100);
+
+
+    // number counting animation
+    let color = "#ef4444"; // red default
+let message = "Needs Improvement ❌";
+
+if (score >= 70) {
+    color = "#22c55e"; // green
+    message = "Strong Match ✅";
+}
+else if (score >= 40) {
+    color = "#f59e0b"; // yellow
+    message = "Good Match ⚠️";
+}
+
+// change circle color
+circle.setAttribute("stroke", color);
+
+// update evaluation message
+evaluation.innerText = message;
+evaluation.style.color = color;
+    let current = 0;
+    const duration = 1200;
+    const stepTime = 20;
+    const increment = score / (duration / stepTime);
+
+    const counter = setInterval(() => {
+        current += increment;
+
+        if (current >= score) {
+            current = score;
+            clearInterval(counter);
+        }
+
+        text.innerText = `${Math.round(current)}%`;
+    }, stepTime);
+
+
+    document.getElementById("skillsOutput").innerHTML = `
+        <p class="font-semibold">Matched Skills:</p>
+        <div class="mb-3">
+            ${data.matched_skills.map(s =>
+                `<span class="bg-green-200 text-green-800 px-2 py-1 rounded mr-2">${s}</span>`
+            ).join("")}
+        </div>
+
+        <p class="font-semibold">Missing Skills:</p>
+        <div>
+            ${data.missing_skills.map(s =>
+                `<span class="bg-red-200 text-red-800 px-2 py-1 rounded mr-2">${s}</span>`
+            ).join("")}
+        </div>
+    `;
+       const recBox = document.getElementById("recommendations");
+
+let recommendations = [];
+
+data.missing_skills.forEach(skill => {
+    recommendations.push(
+        `Add ${skill} to your resume or gain project experience using ${skill}.`
+    );
+});
+
+// extra smart suggestions
+if (score < 40) {
+    recommendations.push(
+        "Your resume has low alignment. Try tailoring your resume keywords to match the job description."
+    );
+}
+
+if (score >= 40 && score < 70) {
+    recommendations.push(
+        "You are a moderate match. Adding missing skills and highlighting relevant projects can increase your score."
+    );
+}
+
+if (score >= 70) {
+    recommendations.push(
+        "Strong profile! Consider emphasizing measurable achievements to stand out further."
+    );
+}
+
+recBox.innerHTML = `
+    <h3 class="font-semibold mb-2">💡 Recommendations</h3>
+    <ul class="list-disc ml-5">
+        ${recommendations.map(r => `<li>${r}</li>`).join("")}
+    </ul>
+`; 
+    // fade in result
+    result.classList.remove("hidden");
+    setTimeout(() => result.style.opacity = 1, 50);
+}
+</script>
+
+</body>
+</html>
